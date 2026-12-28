@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.target == 'windows' && 'windows-2022' || 'macos-14' }}
+    runs-on: ${{ inputs.target == 'windows' && 'windows-2022' || 'macos-15' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
