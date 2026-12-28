@@ -1,0 +1,114 @@
+name: Kodo Flutter Build
+run-name: Kodo Flutter Build ${{ inputs.project_name }} / ${{ inputs.target }} / ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_path:
+        description: Flutter project directory in this repository
+        required: true
+        type: string
+      project_name:
+        description: Flutter package name
+        required: true
+        type: string
+      target:
+        description: Build target
+        required: true
+        type: choice
+        options:
+          - windows
+          - ios
+          - macos
+      build_id:
+        description: Unique build request identifier
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.target == 'windows' && 'windows-2022' || 'macos-14' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build Windows self-extracting EXE
+        if: inputs.target == 'windows'
+        shell: pwsh
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+          PROJECT_NAME: ${{ inputs.project_name }}
+        run: |
+          Set-Location "$env:PROJECT_PATH"
+          flutter build windows --release
+          if ($LASTEXITCODE -ne 0) { throw "flutter build windows failed with exit code $LASTEXITCODE" }
+          $payload = Join-Path $env:RUNNER_TEMP "kodo-$env:PROJECT_NAME"
+          $output = Join-Path $env:RUNNER_TEMP 'kodo-output'
+          New-Item -ItemType Directory -Force $payload, $output | Out-Null
+          Copy-Item "build/windows/x64/runner/Release/*" $payload -Recurse -Force
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          $sfxModule = Join-Path $env:ProgramFiles '7-Zip/7z.sfx'
+          if (-not (Test-Path $sevenZip) -or -not (Test-Path $sfxModule)) {
+            choco install 7zip -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Installing 7-Zip failed with exit code $LASTEXITCODE" }
+          }
+          if (-not (Test-Path $sevenZip)) { throw '7-Zip was not found on the Windows runner.' }
+          if (-not (Test-Path $sfxModule)) { throw 'The 7-Zip self-extractor module was not found.' }
+          $archive = Join-Path $env:RUNNER_TEMP "$env:PROJECT_NAME.7z"
+          $config = Join-Path $env:RUNNER_TEMP 'sfx-config.txt'
+          $executable = Join-Path $output "$env:PROJECT_NAME-windows.exe"
+          & $sevenZip a -t7z $archive "$payload/*" -mx=9
+          if ($LASTEXITCODE -ne 0) { throw "Creating the Windows archive failed with exit code $LASTEXITCODE" }
+          Set-Content -Path $config -Encoding utf8 -Value @"
+          ;!@Install@!UTF-8!
+          Title="Kodo Flutter Build - $env:PROJECT_NAME"
+          RunProgram="$env:PROJECT_NAME.exe"
+          ;!@InstallEnd@!
+          "@
+          $stream = [System.IO.File]::Create($executable)
+          try {
+            foreach ($file in @($sfxModule, $config, $archive)) {
+              $input = [System.IO.File]::OpenRead($file)
+              try { $input.CopyTo($stream) } finally { $input.Dispose() }
+            }
+          } finally { $stream.Dispose() }
+          if (-not (Test-Path $executable)) { throw 'The Windows self-extracting EXE was not created.' }
+
+      - name: Build unsigned iOS IPA
+        if: inputs.target == 'ios'
+        shell: bash
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+          PROJECT_NAME: ${{ inputs.project_name }}
+        run: |
+          cd "$PROJECT_PATH"
+          flutter build ipa --release --no-codesign
+          mkdir -p "$RUNNER_TEMP/kodo-output"
+          cp "build/ios/ipa/"*.ipa "$RUNNER_TEMP/kodo-output/$PROJECT_NAME-ios.ipa"
+
+      - name: Build unsigned macOS app
+        if: inputs.target == 'macos'
+        shell: bash
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+          PROJECT_NAME: ${{ inputs.project_name }}
+        run: |
+          cd "$PROJECT_PATH"
+          flutter build macos --release --no-codesign
+          mkdir -p "$RUNNER_TEMP/kodo-output"
+          ditto -c -k --sequesterRsrc --keepParent "build/macos/Build/Products/Release/$PROJECT_NAME.app" "$RUNNER_TEMP/kodo-output/$PROJECT_NAME-macos.zip"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.target }}
+          path: ${{ runner.temp }}/kodo-output/*
+          if-no-files-found: error
+          retention-days: 7
