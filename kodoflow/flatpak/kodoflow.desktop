@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=KodoFlow
+Comment=Cross-platform automation studio
+Exec=kodoflow
+Terminal=false
+Type=Application
+Categories=Utility;Development;

@@ -1,0 +1,26 @@
+app-id: com.kodoflow.KodoFlow
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: kodoflow
+finish-args:
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: kodoflow
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin /app/share/applications /app/share/icons/hicolor/128x128/apps
+      - cp -a . /app/bin/
+      - mv /app/bin/kodoflow /app/bin/kodoflow.real
+      - printf '#!/bin/sh\nexec /app/bin/kodoflow.real "$@"\n' > /app/bin/kodoflow
+      - chmod +x /app/bin/kodoflow
+      - printf '[Desktop Entry]\nName=KodoFlow\nComment=Cross-platform automation studio\nExec=kodoflow\nTerminal=false\nType=Application\nCategories=Utility;Development;\n' > /app/share/applications/com.kodoflow.KodoFlow.desktop
+    sources:
+      - type: dir
+        path: ../build/linux/x64/release/bundle
