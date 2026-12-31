@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d12">
+  <title>KEYWAY — 3D Typing Run</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d12;
+      --panel: #10171e;
+      --line: #26323d;
+      --muted: #7e8d99;
+      --text: #e8f0f3;
+      --mint: #64f0c4;
+      --pink: #ff6482;
+      --orange: #ffad66;
+      --yellow: #f6d768;
+      --finger-0: #ff7388;
+      --finger-1: #ffad66;
+      --finger-2: #f4db68;
+      --finger-3: #69e6c8;
+      --finger-4: #8c9dff;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px; min-height: 100vh; margin: 0; overflow-x: hidden;
+      color: var(--text); background: radial-gradient(ellipse at 50% -20%, rgba(39,80,81,.22), transparent 48%), var(--bg);
+    }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    .app { width: min(1480px, 100%); margin: 0 auto; padding: 22px 34px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 19px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 38px; height: 38px; place-items: center;
+      border: 1px solid rgba(100,240,196,.35); border-radius: 12px;
+      color: var(--mint); background: rgba(100,240,196,.08); font-size: 17px; font-weight: 850;
+    }
+    .brand-name { font-size: 15px; font-weight: 850; letter-spacing: .19em; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .19em; }
+    .top-right { display: flex; align-items: center; gap: 16px; }
+    .mode-chip {
+      display: flex; align-items: center; gap: 8px; padding: 8px 11px;
+      border: 1px solid #283c3b; border-radius: 99px; color: #a7beb8;
+      background: rgba(16,29,29,.72); font-size: 9px; font-weight: 800; letter-spacing: .12em;
+    }
+    .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+    .icon-button {
+      display: grid; width: 34px; height: 34px; place-items: center;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+      color: #9baab4; transition: border-color .2s, color .2s;
+    }
+    .icon-button:hover { border-color: #4a6970; color: var(--mint); }
+    .scene-wrap {
+      position: relative; height: clamp(270px, 33vw, 390px); overflow: hidden;
+      border: 1px solid #29343d; border-radius: 18px; background: #0d151c;
+      box-shadow: 0 24px 65px rgba(0,0,0,.28); isolation: isolate;
+    }
+    .scene-wrap::before {
+      position: absolute; z-index: -1; inset: 0; content: "";
+      background: radial-gradient(ellipse at 50% 29%, rgba(42,115,107,.20), transparent 43%), linear-gradient(180deg, #0b1219 0%, #101c23 60%, #11171d 100%);
+    }
+    #world { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .scene-topline { position: absolute; z-index: 2; top: 17px; left: 18px; right: 18px; display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+    .score-card {
+      min-width: 136px; padding: 11px 14px 10px; border: 1px solid rgba(124,154,162,.2);
+      border-radius: 12px; background: rgba(11,17,22,.84); backdrop-filter: blur(10px);
+    }
+    .eyebrow { color: #91a1aa; font-size: 8px; font-weight: 800; letter-spacing: .18em; }
+    .score-line { display: flex; align-items: baseline; gap: 7px; margin-top: 3px; }
+    .score-number { color: #f2f8f8; font-size: 26px; font-weight: 750; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .score-unit { color: var(--mint); font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+    .run-stats { display: flex; gap: 19px; margin-top: 5px; color: #82919a; font-size: 9px; font-weight: 650; }
+    .run-stats b { margin-left: 3px; color: #d8e3e5; font-variant-numeric: tabular-nums; }
+    .scene-status { display: flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid rgba(124,154,162,.18); border-radius: 9px; background: rgba(11,17,22,.7); color: #b2c0c4; font-size: 8px; font-weight: 800; letter-spacing: .12em; backdrop-filter: blur(9px); }
+    .status-light { width: 6px; height: 6px; border-radius: 50%; background: #637079; }
+    .scene-status.live .status-light { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
+    .scene-status.paused .status-light { background: var(--yellow); box-shadow: 0 0 9px var(--yellow); }
+    .scene-bottomline { position: absolute; z-index: 2; bottom: 13px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; color: #71818b; font-size: 8px; font-weight: 750; letter-spacing: .14em; pointer-events: none; }
+    .scene-bottomline span:last-child { color: #9babb3; }
+    .overlay {
+      position: absolute; z-index: 4; inset: 0; display: grid; place-items: center;
+      background: rgba(6,11,15,.85); backdrop-filter: blur(4px); transition: opacity .25s, visibility .25s;
+    }
+    .overlay.hidden { visibility: hidden; opacity: 0; pointer-events: none; }
+    .overlay-card { width: min(340px, calc(100% - 36px)); padding: 21px 24px 19px; border: 1px solid rgba(132,173,171,.26); border-radius: 15px; background: rgba(12,20,25,.95); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.32); }
+    .overlay-kicker { color: var(--mint); font-size: 8px; font-weight: 850; letter-spacing: .22em; }
+    .overlay-title { margin: 8px 0 6px; font-size: 24px; font-weight: 760; letter-spacing: -.045em; }
+    .overlay-copy { margin: 0 auto 16px; max-width: 255px; color: #93a2aa; font-size: 11px; line-height: 1.6; }
+    .primary-btn { min-width: 160px; padding: 11px 17px; border: 0; border-radius: 9px; color: #07120f; background: var(--mint); font-size: 10px; font-weight: 900; letter-spacing: .13em; box-shadow: 0 7px 25px rgba(100,240,196,.17); transition: transform .15s, filter .15s; }
+    .primary-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .gameover-overlay { z-index: 5; background: rgba(6,11,15,.92); backdrop-filter: blur(6px); }
+    .gameover-card { border-color: rgba(255,100,130,.35); background: rgba(18,12,16,.96); box-shadow: 0 25px 70px rgba(255,100,130,.15); }
+    .gameover-title { color: var(--pink); font-size: 28px; font-weight: 800; letter-spacing: -.04em; margin-bottom: 18px; }
+    .gameover-score { margin: 16px 0; padding: 16px; background: rgba(255,255,255,.03); border-radius: 12px; }
+    .gameover-label { color: #91a1aa; font-size: 9px; font-weight: 800; letter-spacing: .18em; margin-bottom: 6px; }
+    .gameover-value { color: #f2f8f8; font-size: 36px; font-weight: 750; letter-spacing: -.05em; }
+    .gameover-high { margin-top: 12px; color: var(--mint); font-size: 11px; font-weight: 700; }
+    .restart-hint { margin-top: 18px; color: #61717b; font-size: 10px; }
+    .challenge-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 2px 14px; }
+    .challenge-left { display: flex; align-items: center; gap: 12px; }
+    .target-label { color: #82929b; font-size: 8px; font-weight: 850; letter-spacing: .19em; }
+    .target-key {
+      display: grid; width: 43px; height: 39px; place-items: center; border: 1px solid #38544f;
+      border-radius: 9px; color: var(--mint); background: linear-gradient(145deg, #172923, #111b1d);
+      box-shadow: 0 3px 0 #172c29, inset 0 0 16px rgba(100,240,196,.06); font-size: 17px; font-weight: 800;
+    }
+    .target-key.long { width: auto; min-width: 58px; padding: 0 10px; font-size: 10px; letter-spacing: .08em; }
+    .target-key.waiting { border-color: #29353d; color: #7f8c94; background: #11171c; box-shadow: none; font-size: 11px; }
+    .target-copy { color: #9aa8ae; font-size: 10px; line-height: 1.45; }
+    .target-copy b { display: block; color: #e3eeee; font-size: 11px; font-weight: 680; }
+    .target-copy span { color: #72818a; font-size: 9px; }
+    .feedback { min-width: 115px; color: #71818a; font-size: 9px; font-weight: 750; letter-spacing: .08em; text-align: right; transition: color .15s; }
+    .feedback.good { color: var(--mint); }
+    .feedback.bad { color: var(--pink); }
+    .feedback.miss { color: var(--orange); }
+    .combo { margin-left: auto; padding-left: 17px; border-left: 1px solid #27323a; color: #71818a; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+    .combo b { margin-left: 5px; color: var(--orange); font-size: 12px; }
+    .practice-layout { display: grid; grid-template-columns: minmax(260px,.78fr) minmax(440px,1.7fr); gap: 13px; align-items: stretch; }
+    .panel { border: 1px solid #242f38; border-radius: 13px; background: linear-gradient(145deg, rgba(18,26,33,.97), rgba(14,20,26,.97)); }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; padding: 13px 14px 0; }
+    .panel-title { color: #bfccd0; font-size: 9px; font-weight: 850; letter-spacing: .15em; }
+    .panel-note { color: #65747d; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+    .hands-content { display: flex; align-items: center; justify-content: center; gap: 15px; min-height: 186px; padding: 9px 12px 13px; }
+    .hand { width: 50%; max-width: 188px; }
+    .hand-name { margin-bottom: 10px; color: #73828a; font-size: 8px; font-weight: 800; letter-spacing: .16em; text-align: center; }
+    .fingers { display: flex; height: 84px; align-items: flex-end; justify-content: center; gap: 4px; }
+    .finger-unit { display: flex; height: 100%; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .finger {
+      position: relative; width: min(23px,100%); height: var(--fh); border: 1px solid color-mix(in srgb, var(--fc), transparent 52%);
+      border-radius: 11px 11px 7px 7px; background: color-mix(in srgb, var(--fc), #141b21 80%);
+      opacity: .72; transition: filter .15s, opacity .15s, transform .15s, box-shadow .15s;
+    }
+    .finger::after { position: absolute; top: 7px; left: 50%; width: 9px; height: 13px; border: 1px solid color-mix(in srgb, var(--fc), transparent 43%); border-radius: 6px; content: ""; transform: translateX(-50%); opacity: .56; }
+    .finger-unit.active .finger { z-index: 1; opacity: 1; filter: brightness(1.25); transform: translateY(-5px); box-shadow: 0 0 17px color-mix(in srgb, var(--fc), transparent 48%); }
+    .finger-unit.active .finger-name { color: var(--fc); }
+    .finger-name { color: #65747c; font-size: 6px; font-weight: 850; letter-spacing: .06em; white-space: nowrap; transition: color .15s; }
+    .palm { width: 83%; height: 39px; margin: -1px auto 0; border: 1px solid #36434a; border-top: 0; border-radius: 7px 7px 22px 22px; background: linear-gradient(180deg, #253139, #1b252b); clip-path: polygon(3% 0,97% 0,100% 80%,84% 100%,16% 100%,0 80%); }
+    .finger-unit[data-finger="4"] { margin-bottom: -1px; }
+    .finger-unit[data-finger="4"] .finger { width: 19px; height: 40px; border-radius: 13px 13px 7px 7px; transform: rotate(-20deg) translateX(-3px); transform-origin: bottom; }
+    .finger-unit.active[data-finger="4"] .finger { transform: rotate(-20deg) translate(-5px,-5px); }
+    .right-hand .finger-unit[data-finger="4"] .finger { transform: rotate(20deg) translateX(3px); }
+    .right-hand .finger-unit.active[data-finger="4"] .finger { transform: rotate(20deg) translate(5px,-5px); }
+    .finger-unit[data-finger="4"] .finger-name { transform: translateY(3px); }
+    .hand-legend { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 11px; color: #7e8b92; font-size: 7px; font-weight: 700; }
+    .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px rgba(100,240,196,.5); }
+    .keyboard-panel { padding-bottom: 10px; }
+    .keyboard-wrap { padding: 12px 12px 2px; }
+    .keyboard { display: flex; flex-direction: column; gap: 5px; }
+    .key-row { display: flex; justify-content: center; gap: 4px; }
+    .key {
+      position: relative; display: flex; min-width: 0; height: 35px; flex: 1; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1px; padding: 2px 3px;
+      border: 1px solid #303c46; border-radius: 6px; color: #becbd0;
+      background: linear-gradient(180deg, #222d36, #19222a); box-shadow: 0 2px 0 #10171c;
+      transition: transform .08s, border-color .12s, background .12s, color .12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .key:hover { border-color: #53656e; color: #f4fbfb; }
+    .key:active, .key.pressed { transform: translateY(2px); box-shadow: none; }
+    .key-main { font-size: 10px; font-weight: 730; line-height: 1; white-space: nowrap; }
+    .key-sub { color: #73818a; font-size: 7px; font-weight: 650; line-height: 1; }
+    .key.wide { flex: 1.5; }
+    .key.wider { flex: 1.9; }
+    .key.space { flex: 5.8; }
+    .key.fn { background: linear-gradient(180deg, #1d282f, #172027); }
+    .key.target { z-index: 1; border-color: var(--kc, var(--mint)); color: var(--kc, var(--mint)); background: color-mix(in srgb, var(--kc, var(--mint)), #101820 87%); box-shadow: 0 0 14px color-mix(in srgb, var(--kc, var(--mint)), transparent 76%), 0 2px 0 #10171c; }
+    .key.mod-target { border-color: var(--finger-0); color: var(--finger-0); background: rgba(255,115,136,.08); }
+    .keyboard-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 0; color: #697982; font-size: 7px; font-weight: 700; letter-spacing: .07em; }
+    .finger-legend { display: flex; gap: 9px; }
+    .finger-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .finger-legend i { width: 5px; height: 5px; border-radius: 50%; background: var(--dot); }
+    .bottom-note { display: flex; justify-content: space-between; gap: 12px; padding: 13px 3px 0; color: #55636b; font-size: 8px; font-weight: 680; letter-spacing: .04em; }
+    .bottom-note kbd { padding: 2px 5px; border: 1px solid #2b3740; border-radius: 4px; color: #8c9aa1; background: #121920; font: inherit; }
+    .toast { position: fixed; z-index: 10; right: 24px; bottom: 24px; padding: 11px 14px; border: 1px solid #33463f; border-radius: 9px; color: #bcefe0; background: #13211e; font-size: 11px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 900px) {
+      .app { padding: 18px 20px 24px; }
+      .practice-layout { grid-template-columns: 1fr; }
+      .hands-content { min-height: 160px; }
+      .hand { max-width: 230px; }
+    }
+    @media (max-width: 560px) {
+      .app { padding: 13px 11px 20px; }
+      .topbar { margin-bottom: 13px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-name { font-size: 12px; }
+      .brand-sub { font-size: 7px; }
+      .mode-chip { padding: 7px 8px; font-size: 7px; }
+      .top-right { gap: 8px; }
+      .scene-wrap { height: 280px; border-radius: 13px; }
+      .scene-topline { top: 11px; left: 10px; right: 10px; }
+      .score-card { min-width: 118px; padding: 9px 10px; }
+      .score-number { font-size: 22px; }
+      .scene-status { padding: 8px; font-size: 7px; }
+      .scene-bottomline { left: 11px; right: 11px; font-size: 7px; }
+      .challenge-strip { gap: 8px; padding: 11px 1px 12px; }
+      .challenge-left { gap: 8px; }
+      .target-key { width: 37px; height: 36px; }
+      .target-copy { font-size: 9px; }
+      .target-copy span { font-size: 8px; }
+      .feedback { min-width: 62px; font-size: 8px; }
+      .combo { padding-left: 8px; font-size: 7px; }
+      .combo b { font-size: 10px; }
+      .panel-heading { padding: 11px 11px 0; }
+      .keyboard-wrap { padding: 10px 6px 2px; }
+      .key-row { gap: 3px; }
+      .key { height: 32px; padding: 2px 1px; border-radius: 5px; }
+      .key-main { font-size: 8px; }
+      .key-sub { font-size: 6px; }
+      .key.wide { flex: 1.4; }
+      .key.wider { flex: 1.65; }
+      .keyboard-footer { padding-inline: 8px; }
+      .finger-legend { gap: 5px; }
+      .finger-legend span { gap: 3px; }
+      .bottom-note { font-size: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">K</div>
+        <div><div class="brand-name">KEYWAY</div><div class="brand-sub">3D TYPING RUN</div></div>
+      </div>
+      <div class="top-right">
+        <div class="mode-chip"><span class="mode-dot"></span> ENDLESS MODE</div>
+        <button class="icon-button" id="pauseBtn" type="button" aria-label="Pause" title="Pause / Resume">Ⅱ</button>
+      </div>
+    </header>
+    <main>
+      <section class="scene-wrap" aria-label="3D typing game">
+        <canvas id="world"></canvas>
+        <div class="scene-topline">
+          <div class="score-card">
+            <div class="eyebrow">YOUR SCORE</div>
+            <div class="score-line"><span class="score-number" id="scoreEl">000</span><span class="score-unit">PTS</span></div>
+            <div class="run-stats"><span>GATES <b id="passedEl">0</b></span><span>ACCURACY <b id="accEl">100%</b></span></div>
+          </div>
+          <div class="scene-status" id="statusEl"><span class="status-light"></span><span id="statusText">READY TO RUN</span></div>
+        </div>
+        <div class="scene-bottomline"><span>KEYWAY COURSE · 3D RUN</span><span id="paceEl">PACE 01 · 3.0 SEC</span></div>
+        <!-- Start Overlay -->
+        <div class="overlay" id="startOverlay">
+          <div class="overlay-card">
+            <div class="overlay-kicker">READY WHEN YOU ARE</div>
+            <h1 class="overlay-title">Type in 3D!</h1>
+            <p class="overlay-copy">Match the 3D blocks flying towards you. Type correctly to fit through gates. Wrong key = Game Over!</p>
+            <button class="primary-btn" id="startBtn" type="button">START RUN ↗</button>
+            <div style="margin-top:12px;color:#61717b;font-size:9px">A-Z, a-z, 0-9, symbols, Space, Backspace, Enter</div>
+          </div>
+        </div>
+        <!-- Game Over Overlay -->
+        <div class="overlay gameover-overlay hidden" id="goOverlay">
+          <div class="overlay-card gameover-card">
+            <div class="gameover-title">GAME OVER</div>
+            <div class="gameover-score">
+              <div class="gameover-label">CURRENT SCORE</div>
+              <div class="gameover-value" id="finalScore">0</div>
+              <div class="gameover-high">🏆 High Score: <span id="highScoreEl">0</span></div>
+            </div>
+            <button class="primary-btn" id="restartBtn" type="button">PLAY AGAIN ↗</button>
+            <div class="restart-hint">Press any key or click to restart</div>
+          </div>
+        </div>
+      </section>
+      <section class="challenge-strip" aria-live="polite">
+        <div class="challenge-left">
+          <div><div class="target-label">NEXT GATE</div></div>
+          <div class="target-key waiting" id="targetKey">—</div>
+          <div class="target-copy"><b id="targetName">Start your run</b><span id="fingerHint">Your matching finger will light up</span></div>
+        </div>
+        <div class="combo">STREAK <b id="streakEl">0</b></div>
+        <div class="feedback" id="feedbackEl">TYPE TO BEGIN</div>
+      </section>
+      <section class="practice-layout">
+        <div class="panel hands-panel">
+          <div class="panel-heading"><div class="panel-title">FINGER GUIDE</div><div class="panel-note">KEEP YOUR EYES UP</div></div>
+          <div class="hands-content">
+            <div class="hand" id="leftHand"><div class="hand-name">LEFT HAND</div><div class="fingers"></div><div class="palm"></div></div>
+            <div class="hand right-hand" id="rightHand"><div class="hand-name">RIGHT HAND</div><div class="fingers"></div><div class="palm"></div></div>
+          </div>
+          <div class="hand-legend"><i class="legend-dot"></i><span>ACTIVE FINGER</span><span>·</span><span>USE THE TINTED KEY</span></div>
+        </div>
+        <div class="panel keyboard-panel">
+          <div class="panel-heading"><div class="panel-title">KEYBOARD</div><div class="panel-note" id="kbHint">CLICK A KEY OR TYPE ON YOUR KEYBOARD</div></div>
+          <div class="keyboard-wrap"><div class="keyboard" id="keyboard"></div></div>
+          <div class="keyboard-footer">
+            <span>HOME ROW <b style="color:#c4d0d3">A S D F &nbsp; J K L ;</b></span>
+            <div class="finger-legend">
+              <span><i style="--dot:var(--finger-0)"></i> PINKY</span>
+              <span><i style="--dot:var(--finger-1)"></i> RING</span>
+              <span><i style="--dot:var(--finger-2)"></i> MIDDLE</span>
+              <span><i style="--dot:var(--finger-3)"></i> INDEX</span>
+              <span><i style="--dot:var(--finger-4)"></i> THUMB</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="bottom-note">
+        <span>Every gate = <b style="color:#b9c8cb">10 pts</b> · Wrong key = Game Over</span>
+        <span><kbd>ESC</kbd> pause &nbsp; <kbd>SHIFT</kbd> for uppercase/symbols</span>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const canvas = $("#world");
+  const ctx = canvas.getContext("2d");
+  const scene = $(".scene-wrap");
+  const kb = $("#keyboard");
+
+  // ── Colors & Finger Data ──
+  const FCOLORS = ["#ff7388","#ffad66","#f4db68","#69e6c8","#8c9dff"];
+  const FNAMES = ["PINKY","RING","MIDDLE","INDEX","THUMB"];
+
+  // ── Keyboard Layout ──
+  const keyRows = [
+    [
+      {id:"1",m:"1",s:"!",f:0},{id:"2",m:"2",s:"@",f:1},{id:"3",m:"3",s:"#",f:2},
+      {id:"4",m:"4",s:"$",f:3},{id:"5",m:"5",s:"%",f:3},{id:"6",m:"6",s:"^",f:3},
+      {id:"7",m:"7",s:"&",f:3},{id:"8",m:"8",s:"*",f:2},{id:"9",m:"9",s:"(",f:1},
+      {id:"0",m:"0",s:")",f:0},{id:"-",m:"−",s:"_",f:0},{id:"=",m:"=",s:"+",f:0},
+      {id:"Backspace",m:"⌫",s:"BACKSPACE",f:0,w:"wider"}
+    ],
+    [
+      {id:"Tab",m:"TAB",f:0,w:"wide",fn:true},
+      {id:"q",m:"Q",f:0},{id:"w",m:"W",f:1},{id:"e",m:"E",f:2},{id:"r",m:"R",f:3},
+      {id:"t",m:"T",f:3},{id:"y",m:"Y",f:3},{id:"u",m:"U",f:3},{id:"i",m:"I",f:2},
+      {id:"o",m:"O",f:1},{id:"p",m:"P",f:0},
+      {id:"[",m:"[",s:"{",f:0},{id:"]",m:"]",s:"}",f:0},
+      {id:"\\",m:"\\",s:"|",f:0,w:"wide"}
+    ],
+    [
+      {id:"CapsLock",m:"CAPS",f:0,w:"wider",fn:true},
+      {id:"a",m:"A",f:0},{id:"s",m:"S",f:1},{id:"d",m:"D",f:2},{id:"f",m:"F",f:3},
+      {id:"g",m:"G",f:3},{id:"h",m:"H",f:3},{id:"j",m:"J",f:3},{id:"k",m:"K",f:2},
+      {id:"l",m:"L",f:1},{id:";",m:";",s:":",f:0},{id:"'",m:"'",s:'"',f:0},
+      {id:"Enter",m:"ENTER",f:0,w:"wider"}
+    ],
+    [
+      {id:"ShiftLeft",m:"⇧",s:"SHIFT",f:0,w:"wider",fn:true},
+      {id:"z",m:"Z",f:0},{id:"x",m:"X",f:1},{id:"c",m:"C",f:2},{id:"v",m:"V",f:3},
+      {id:"b",m:"B",f:3},{id:"n",m:"N",f:3},{id:"m",m:"M",f:3},
+      {id:",",m:",",s:"<",f:2},{id:".",m:".",s:">",f:1},{id:"/",m:"/",s:"?",f:0},
+      {id:"ShiftRight",m:"⇧",s:"SHIFT",f:0,w:"wider",fn:true}
+    ],
+    [
+      {id:"ControlLeft",m:"CTRL",f:0,w:"wide",fn:true},
+      {id:"MetaLeft",m:"⌘",f:0,w:"wide",fn:true},
+      {id:"AltLeft",m:"ALT",f:4,w:"wide",fn:true},
+      {id:" ",m:"SPACE",f:4,w:"space"},
+      {id:"AltRight",m:"ALT",f:4,w:"wide",fn:true},
+      {id:"ContextMenu",m:"MENU",f:0,w:"wide",fn:true},
+      {id:"ControlRight",m:"CTRL",f:0,w:"wide",fn:true}
+    ]
+  ];
+
+  const fingerByKey = new Map();
+  const keyById = new Map();
+  for (const row of keyRows) {
+    for (const k of row) {
+      keyById.set(k.id, k);
+      fingerByKey.set(k.id, k.f);
+    }
+  }
+
+  const SHIFT_MAP = {
+    "!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8",
+    "(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",
+    ":":";",'"':"'","<":",",">":".","?":"/","~":"`"
+  };
+
+  const LOWER = "abcdefghijklmnopqrstuvwxyz";
+  const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const NUMS  = "0123456789";
+  const SYMS  = "!@#$%^&*()_+-=[]{}|;:'\",.<>?/`~";
+
+  let W=0, H=0, dpr=1;
+  let running=false, paused=false, started=false, gameOver=false;
+  let score=0, passed=0, missed=0, mistakes=0, streak=0, spawned=0;
+  let gates=[], effects=[];
+  let nextSpawnAt=0, lastFrame=0;
+  let shiftHeld=false;
+  let fbTimeout=0, toastTimeout=0;
+  const IMPACT_MS = 4300;
+  const BEST_KEY = "keyway-best";
+  let bestScore = 0;
+  try { bestScore = Number(localStorage.getItem(BEST_KEY))||0; } catch(e){}
+
+  function buildKeyboard() {
+    kb.replaceChildren();
+    keyRows.forEach((row, ri) => {
+      const rEl = document.createElement("div");
+      rEl.className = "key-row";
+      rEl.dataset.row = ri;
+      row.forEach(k => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key" + (k.w ? " "+k.w : "") + (k.fn ? " fn" : "");
+        if (k.id === " ") btn.classList.add("space");
+        btn.dataset.physical = k.id;
+        btn.dataset.finger = String(k.f);
+        btn.setAttribute("aria-label", k.id === " " ? "Space" : k.id);
+        const main = document.createElement("span");
+        main.className = "key-main";
+        main.textContent = k.m;
+        btn.append(main);
+        if (k.s) {
+          const sub = document.createElement("span");
+          sub.className = "key-sub";
+          sub.textContent = k.s;
+          btn.append(sub);
+        }
+        btn.addEventListener("click", () => onVirtualKey(k));
+        rEl.append(btn);
+      });
+      kb.append(rEl);
+    });
+  }
+
+  function buildHands() {
+    const leftNames = ["PINKY","RING","MIDDLE","INDEX","THUMB"];
+    const rightNames = ["THUMB","INDEX","MIDDLE","RING","PINKY"];
+    for (const [hid, names] of [["leftHand", leftNames], ["rightHand", rightNames]]) {
+      const container = $(`#${hid} .fingers`);
+      names.forEach(name => {
+        const fi = name === "THUMB" ? 4 : FNAMES.indexOf(name);
+        const unit = document.createElement("div");
+        unit.className = "finger-unit";
+        unit.dataset.finger = String(fi);
+        unit.dataset.hand = hid === "leftHand" ? "left" : "right";
+        unit.style.setProperty("--fc", FCOLORS[fi]);
+        unit.style.setProperty("--fh", [54,66,77,71,42][fi]+"px");
+        const shape = document.createElement("div");
+        shape.className = "finger";
+        const label = document.createElement("span");
+        label.className = "finger-name";
+        label.textContent = name;
+        unit.append(shape, label);
+        container.append(unit);
+      });
+    }
+  }
+
+  function resize() {
+    const b = scene.getBoundingClientRect();
+    W = b.width; H = b.height;
+    dpr = Math.min(window.devicePixelRatio||1, 2);
+    canvas.width = Math.max(1, Math.round(W*dpr));
+    canvas.height = Math.max(1, Math.round(H*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function gateInterval(n) { return Math.max(1000, 3000 - Math.max(0,n-1)*100); }
+
+  function randomTarget() {
+    if (Math.random() < 0.10) {
+      const specials = [
+        {value:"SPACE", label:"SPACE", physical:" ", finger:4, needsShift:false, isUpper:false, handSide:"right", isSpecial:true},
+        {value:"ENTER", label:"ENTER", physical:"Enter", finger:0, needsShift:false, isUpper:false, handSide:"right", isSpecial:true},
+        {value:"BACKSPACE", label:"BACKSPACE", physical:"Backspace", finger:0, needsShift:false, isUpper:false, handSide:"right", isSpecial:true}
+      ];
+      return {...specials[Math.floor(Math.random()*specials.length)]};
+    }
+    const roll = Math.random();
+    let value, needsShift, isUpper, physical;
+    if (roll < 0.35) {
+      value = LOWER[Math.floor(Math.random()*LOWER.length)];
+      needsShift = false; isUpper = false; physical = value;
+    } else if (roll < 0.60) {
+      value = UPPER[Math.floor(Math.random()*UPPER.length)];
+      needsShift = true; isUpper = true; physical = value.toLowerCase();
+    } else if (roll < 0.80) {
+      value = NUMS[Math.floor(Math.random()*NUMS.length)];
+      needsShift = false; isUpper = false; physical = value;
+    } else {
+      value = SYMS[Math.floor(Math.random()*SYMS.length)];
+      needsShift = true; isUpper = false; physical = SHIFT_MAP[value] || value;
+    }
+    const baseKey = keyById.get(physical);
+    const finger = baseKey ? baseKey.f : 0;
+    const handSide = finger <= 2 ? "left" : "right";
+    return {value, label:value, physical, finger, needsShift, isUpper, handSide, isSpecial:false};
+  }
+
+  function startRun() {
+    score=0; passed=0; missed=0; mistakes=0; streak=0; spawned=0;
+    gates=[]; effects=[];
+    started=true; running=true; paused=false; gameOver=false;
+    shiftHeld=false; updateShiftUI();
+    const now = performance.now();
+    nextSpawnAt = now; lastFrame = now;
+    $("#startOverlay").classList.add("hidden");
+    $("#goOverlay").classList.add("hidden");
+    setStatus("live","RUN IN PROGRESS");
+    $("#pauseBtn").textContent = "Ⅱ";
+    updateStats();
+    requestAnimationFrame(frame);
+  }
+
+  function triggerGameOver() {
+    gameOver = true; running = false;
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch(e){}
+    }
+    $("#finalScore").textContent = score;
+    $("#highScoreEl").textContent = bestScore;
+    $("#goOverlay").classList.remove("hidden");
+    setStatus("","GAME OVER");
+  }
+
+  function togglePause() {
+    if (!started || gameOver) return;
+    paused = !paused;
+    if (paused) {
+      setStatus("paused","RUN PAUSED");
+      $("#pauseBtn").textContent = "▶";
+    } else {
+      const now = performance.now();
+      const dur = now - lastFrame;
+      gates.forEach(g => g.createdAt += dur);
+      nextSpawnAt += dur;
+      effects.forEach(e => e.createdAt += dur);
+      lastFrame = now;
+      setStatus("live","RUN IN PROGRESS");
+      $("#pauseBtn").textContent = "Ⅱ";
+      requestAnimationFrame(frame);
+    }
+  }
+
+  function setStatus(cls, text) {
+    const el = $("#statusEl");
+    el.className = "scene-status" + (cls ? " "+cls : "");
+    $("#statusText").textContent = text;
+  }
+
+  function frame(now) {
+    if (!running || paused || gameOver) return;
+    const delta = Math.min(now - lastFrame, 60);
+    lastFrame = now;
+    while (now >= nextSpawnAt) {
+      spawnGate(nextSpawnAt);
+      nextSpawnAt += gateInterval(spawned);
+    }
+    for (const g of gates) {
+      if (!g.resolved && now - g.createdAt >= IMPACT_MS) {
+        g.resolved = true; g.missed = true;
+        missed++; streak = 0;
+        setFeedback("GATE MISSED","miss");
+        updateStats();
+        triggerGameOver();
+        return;
+      }
+    }
+    gates = gates.filter(g => !g.resolved || now - g.resolvedAt < 460);
+    effects = effects.filter(e => now - e.createdAt < 650);
+    updateTargetUI();
+    drawScene(now);
+    requestAnimationFrame(frame);
+  }
+
+  function spawnGate(createdAt) {
+    spawned++;
+    gates.push({...randomTarget(), createdAt, resolved:false, id:spawned});
+    updateStats();
+  }
+
+  function nextGate() { return gates.find(g => !g.resolved); }
+
+  function updateStats() {
+    $("#scoreEl").textContent = String(score).padStart(3,"0");
+    $("#passedEl").textContent = String(passed);
+    const total = passed+missed+mistakes;
+    $("#accEl").textContent = total ? Math.round((passed/total)*100)+"%" : "100%";
+    $("#streakEl").textContent = String(streak);
+    const pace = spawned ? gateInterval(spawned) : 3000;
+    const ep = Math.max(1, Math.floor((3000-pace)/100)+1);
+    $("#paceEl").textContent = `PACE ${String(ep).padStart(2,"0")} · ${(pace/1000).toFixed(1)} SEC`;
+  }
+
+  function updateTargetUI() {
+    const target = nextGate();
+    const tk = $("#targetKey");
+    const tn = $("#targetName");
+    const fh = $("#fingerHint");
+    if (!started || gameOver) {
+      tk.className = "target-key waiting"; tk.textContent = "—";
+      tn.textContent = gameOver ? "Game Over" : "Start your run";
+      fh.textContent = gameOver ? "Click restart" : "Your matching finger will light up";
+      clearFingers(); updateKbHighlight(null); return;
+    }
+    if (!target) {
+      tk.className = "target-key waiting"; tk.textContent = "…";
+      tn.textContent = paused ? "Paused" : "Next gate incoming";
+      fh.textContent = paused ? "Press play" : `${Math.max(0,(nextSpawnAt-performance.now())/1000).toFixed(1)} sec`;
+      clearFingers(); updateKbHighlight(null); return;
+    }
+    const printable = target.value.length === 1;
+    tk.className = "target-key" + (printable ? "" : " long");
+    tk.textContent = printable ? target.value : target.label;
+    let desc = printable ? `Type "${target.value}"` : `Press ${target.label}`;
+    if (target.needsShift) desc += " (Shift+)";
+    if (target.isUpper) desc += " [UPPERCASE]";
+    else if (/[a-z]/.test(target.value)) desc += " [lowercase]";
+    tn.textContent = desc;
+    const handLabel = target.handSide === "left" ? "left hand" : target.handSide === "right" ? "right hand" : "either thumb";
+    fh.textContent = `${FNAMES[target.finger]} finger · ${handLabel}`;
+    highlightFinger(target.finger, target.handSide);
+    updateKbHighlight(target);
+  }
+
+  function clearFingers() {
+    document.querySelectorAll(".finger-unit.active").forEach(n => n.classList.remove("active"));
+  }
+
+  function highlightFinger(finger, forceHand) {
+    clearFingers();
+    if (finger === 4) {
+      document.querySelectorAll('.finger-unit[data-finger="4"]').forEach(n => n.classList.add("active"));
+      return;
+    }
+    const hand = forceHand || (finger <= 2 ? "left" : "right");
+    const localFi = finger <= 2 ? finger : 4 - finger;
+    document.querySelectorAll(`.finger-unit[data-hand="${hand}"][data-finger="${localFi}"]`).forEach(n => n.classList.add("active"));
+  }
+
+  function updateKbHighlight(target) {
+    document.querySelectorAll(".key").forEach(b => {
+      b.classList.remove("target","mod-target");
+      b.style.removeProperty("--kc");
+    });
+    if (!target) return;
+    const key = document.querySelector(`.key[data-physical="${CSS.escape(target.physical)}"]`);
+    if (key) {
+      key.classList.add("target");
+      key.style.setProperty("--kc", FCOLORS[target.finger]);
+    }
+    if (target.needsShift) {
+      const sid = target.finger <= 2 ? "ShiftRight" : "ShiftLeft";
+      const sh = document.querySelector(`.key[data-physical="${sid}"]`);
+      if (sh) sh.classList.add("mod-target");
+    }
+  }
+
+  function onVirtualKey(k) {
+    const btn = document.querySelector(`.key[data-physical="${CSS.escape(k.id)}"]`);
+    if (btn) { btn.classList.add("pressed"); setTimeout(()=>btn.classList.remove("pressed"),100); }
+    if (gameOver) { startRun(); return; }
+    if (k.id === "ShiftLeft" || k.id === "ShiftRight") {
+      shiftHeld = !shiftHeld; updateShiftUI(); return;
+    }
+    // Map virtual keys to submit values
+    if (k.id === " ") { submitValue(" "); return; }
+    if (k.id === "Enter") { submitValue("Enter"); return; }
+    if (k.id === "Backspace") { submitValue("Backspace"); return; }
+    if (k.fn) return;
+    let val;
+    if (shiftHeld && k.s) {
+      val = k.s;
+    } else if (shiftHeld && k.id.length===1 && /[a-z]/.test(k.id)) {
+      val = k.id.toUpperCase();
+    } else {
+      val = k.id;
+    }
+    if (val) submitValue(val);
+  }
+
+  function updateShiftUI() {
+    document.querySelectorAll('[data-physical^="Shift"]').forEach(b => b.classList.toggle("pressed", shiftHeld));
+    $("#kbHint").textContent = shiftHeld ? "SHIFT ON · Keys show upper symbols" : "CLICK A KEY OR TYPE ON YOUR KEYBOARD";
+  }
+
+  function onPhysKey(e) {
+    if (e.key === "Escape") { e.preventDefault(); togglePause(); return; }
+    if (gameOver) { e.preventDefault(); startRun(); return; }
+    if (e.key === "Shift") { shiftHeld = true; updateShiftUI(); return; }
+    if (e.key === " " || e.key === "Backspace" || e.key === "Enter") e.preventDefault();
+    
+    // Direct mapping from physical key to submit value
+    if (e.key === " ") { submitValue(" "); return; }
+    if (e.key === "Backspace") { submitValue("Backspace"); return; }
+    if (e.key === "Enter") { submitValue("Enter"); return; }
+    if (e.key.length === 1) submitValue(e.key);
+  }
+
+  // ═══════════════════════════════════════
+  //  FIXED SUBMIT LOGIC
+  // ═══════════════════════════════════════
+  function submitValue(value) {
+    if (!started || paused || gameOver) return;
+    const target = nextGate();
+    if (!target) { setFeedback("WAIT FOR NEXT GATE",""); return; }
+
+    // Normalize both values for comparison
+    const targetVal = target.value;
+    const inputVal = value;
+
+    // Debug log (remove in production)
+    console.log(`Submit: "${inputVal}" vs Target: "${targetVal}" (isSpecial:${target.isSpecial})`);
+
+    // EXACT STRING MATCH - case sensitive, no normalization
+    if (targetVal === inputVal) {
+      passGate(target);
+      return;
+    }
+
+    // If we get here, it's a mismatch
+    // BUT: only trigger game over if user pressed a RELEVANT key
+    // Ignore modifier keys, function keys, etc. that aren't part of the game
+    
+    const irrelevantKeys = ["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab", 
+                           "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+                           "Home", "End", "PageUp", "PageDown", "Insert", "Delete",
+                           "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12"];
+    
+    if (irrelevantKeys.includes(inputVal) || inputVal.length > 10) {
+      // Ignore irrelevant keys completely
+      return;
+    }
+
+    // Real wrong answer → Game Over
+    mistakes++; streak = 0;
+    setFeedback(`WRONG! Expected: ${targetVal}`, "bad");
+    updateStats();
+    triggerGameOver();
+  }
+
+  function passGate(gate) {
+    gate.resolved = true;
+    gate.resolvedAt = performance.now();
+    gate.passed = true;
+    score += 10; passed++; streak++;
+    effects.push({createdAt:performance.now(), x:W*0.55, y:H*0.57});
+    setFeedback(streak>1 ? `CLEAN · ${streak} IN A ROW` : "PERFECT FIT! +10", "good");
+    updateStats();
+    updateTargetUI();
+  }
+
+  function setFeedback(msg, kind) {
+    const el = $("#feedbackEl");
+    el.textContent = msg;
+    el.className = "feedback" + (kind ? " "+kind : "");
+    clearTimeout(fbTimeout);
+    fbTimeout = setTimeout(() => {
+      if (el.textContent === msg) {
+        el.textContent = started && !gameOver ? "STAY IN THE FLOW" : "TYPE TO BEGIN";
+        el.className = "feedback";
+      }
+    }, 1300);
+  }
+
+  function drawScene(now) {
+    if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W * 0.30;
+    const horizon = H * 0.28;
+    const floorY = H * 0.91;
+
+    const fg = ctx.createLinearGradient(0, horizon, 0, floorY);
+    fg.addColorStop(0, "rgba(46,115,104,.02)");
+    fg.addColorStop(0.56, "rgba(55,133,117,.08)");
+    fg.addColorStop(1, "rgba(50,94,88,.02)");
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(cx - W*0.05, horizon);
+    ctx.lineTo(cx + W*0.15, horizon);
+    ctx.lineTo(cx + W*0.65, floorY);
+    ctx.lineTo(cx - W*0.35, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 12; i++) {
+      const t = i/12;
+      const y = horizon + (floorY-horizon)*t*t;
+      ctx.strokeStyle = `rgba(116,172,160,${0.025+t*0.075})`;
+      ctx.beginPath();
+      ctx.moveTo(cx-W*0.05, horizon); ctx.lineTo(cx-W*0.35, floorY);
+      ctx.moveTo(cx+W*0.15, horizon); ctx.lineTo(cx+W*0.65, floorY);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(121,180,166,${0.05+t*0.10})`;
+      ctx.fillRect(cx-1, y, 2, 1);
+    }
+    for (let i = 0; i < 15; i++) {
+      const phase = ((now*0.00020 + i/15) % 1);
+      const t = phase*phase;
+      const y = horizon + (floorY-horizon)*t;
+      const lx = cx + (-0.05+0.70*t)*W;
+      const rx = cx + (0.15+0.50*t)*W;
+      ctx.strokeStyle = `rgba(107,160,151,${0.025+t*0.07})`;
+      ctx.beginPath(); ctx.moveTo(lx,y); ctx.lineTo(rx,y); ctx.stroke();
+    }
+    ctx.restore();
+
+    const hg = ctx.createRadialGradient(cx, horizon+28, 3, cx, horizon+28, W*0.34);
+    hg.addColorStop(0, "rgba(93,222,185,.11)");
+    hg.addColorStop(1, "rgba(93,222,185,0)");
+    ctx.fillStyle = hg;
+    ctx.fillRect(cx-W*0.4, 0, W*0.8, H*0.7);
+
+    for (const g of gates) {
+      const age = Math.max(0, now - g.createdAt);
+      const prog = Math.min(1, age / IMPACT_MS);
+      if (g.resolved && !g.passed) continue;
+      if (g.passed) {
+        const pa = now - g.resolvedAt;
+        draw3DGate(g, Math.min(1, prog+pa/1600), now, true, cx);
+        continue;
+      }
+      draw3DGate(g, prog, now, false, cx);
+    }
+
+    const px = cx + W*0.25;
+    const py = H*0.83;
+    const pulse = 1 + Math.sin(now*0.005)*0.045;
+    const pg = ctx.createRadialGradient(px,py,2,px,py,43);
+    pg.addColorStop(0,"rgba(100,240,196,.23)");
+    pg.addColorStop(1,"rgba(100,240,196,0)");
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(px,py,43,0,Math.PI*2); ctx.fill();
+    ctx.save();
+    ctx.translate(px,py); ctx.scale(pulse,pulse);
+    ctx.fillStyle = "#142923";
+    ctx.strokeStyle = "rgba(115,255,210,.92)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12,12); ctx.lineTo(-9,-8); ctx.quadraticCurveTo(0,-18,9,-8);
+    ctx.lineTo(12,12); ctx.quadraticCurveTo(0,18,-12,12); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#80ffd7";
+    ctx.beginPath(); ctx.arc(0,-5,3,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    for (const ef of effects) {
+      const p = Math.min(1,(now-ef.createdAt)/650);
+      ctx.strokeStyle = `rgba(100,240,196,${1-p})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ef.x,ef.y,15+p*58,0,Math.PI*2); ctx.stroke();
+    }
+  }
+
+  function draw3DGate(gate, t, now, passedGate, cx) {
+    const p = Math.max(0, Math.min(1, t));
+    const bw = W * (0.12 + 0.55*p);
+    const bh = H * (0.14 + 0.35*p);
+    const depth = bw * 0.35;
+    const gy = H * (0.32 + 0.37*p);
+    const gx = cx + W * (0.15 + 0.35*p);
+    const left = gx - bw/2;
+    const right = gx + bw/2;
+    const top = gy - bh/2;
+    const bottom = gy + bh/2;
+    const alpha = passedGate ? Math.max(0, 1-(now-gate.resolvedAt)/480) : 1;
+    const target = nextGate();
+    const active = target && target.id === gate.id;
+    const isUpper = gate.isUpper || (gate.value.length===1 && gate.value !== gate.value.toLowerCase() && /[A-Z]/.test(gate.value));
+    let color;
+    if (passedGate) color = "#64f0c4";
+    else if (active) color = isUpper ? "#ff6482" : "#75f1c8";
+    else color = isUpper ? "#cc5068" : "#6da89a";
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = active ? 22 : 10;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, W*(0.003+p*0.007));
+
+    ctx.beginPath();
+    ctx.moveTo(left,top); ctx.lineTo(right,top);
+    ctx.lineTo(right,bottom); ctx.lineTo(left,bottom);
+    ctx.closePath();
+    ctx.stroke();
+
+    const frontFill = active
+      ? (isUpper ? "rgba(48,17,25,.65)" : "rgba(17,48,41,.65)")
+      : (isUpper ? "rgba(36,16,22,.55)" : "rgba(16,29,31,.55)");
+    ctx.fillStyle = frontFill;
+    ctx.fillRect(left, top, bw, bh);
+
+    ctx.shadowBlur = 0;
+
+    const sideFill = active
+      ? (isUpper ? "rgba(60,25,35,.50)" : "rgba(25,60,50,.50)")
+      : (isUpper ? "rgba(40,22,30,.40)" : "rgba(22,40,36,.40)");
+    ctx.fillStyle = sideFill;
+    ctx.beginPath();
+    ctx.moveTo(right, top);
+    ctx.lineTo(right + depth*0.45, top - depth*0.25);
+    ctx.lineTo(right + depth*0.45, bottom - depth*0.25);
+    ctx.lineTo(right, bottom);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const topFill = active
+      ? (isUpper ? "rgba(70,30,42,.45)" : "rgba(30,70,58,.45)")
+      : (isUpper ? "rgba(50,26,35,.35)" : "rgba(26,50,45,.35)");
+    ctx.fillStyle = topFill;
+    ctx.beginPath();
+    ctx.moveTo(left, top);
+    ctx.lineTo(right, top);
+    ctx.lineTo(right + depth*0.45, top - depth*0.25);
+    ctx.lineTo(left + depth*0.45, top - depth*0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (active && !passedGate) {
+      const label = gate.label;
+      const fontSize = Math.max(16, Math.min(44, H*(0.07+p*0.04)));
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.font = `bold ${fontSize}px "SF Mono","Fira Code","Cascadia Code",ui-monospace,monospace`;
+      ctx.fillText(label, gx+3, gy+3);
+      ctx.fillStyle = isUpper ? "#ffc4d0" : "#e5fff4";
+      ctx.shadowColor = isUpper ? "#ff6482" : "#64f0c4";
+      ctx.shadowBlur = 24;
+      ctx.fillText(label, gx, gy);
+      ctx.shadowBlur = 0;
+      if (isUpper) {
+        ctx.fillStyle = "rgba(255,100,130,.92)";
+        ctx.font = `bold ${Math.max(9,fontSize*0.28)}px ui-sans-serif,system-ui`;
+        ctx.fillText("▲ UPPER", gx, gy - fontSize*0.78);
+      } else if (/[a-z]/.test(label)) {
+        ctx.fillStyle = "rgba(100,240,196,.88)";
+        ctx.font = `600 ${Math.max(8,fontSize*0.25)}px ui-sans-serif,system-ui`;
+        ctx.fillText("▼ lower", gx, gy - fontSize*0.78);
+      }
+      if (gate.needsShift) {
+        ctx.fillStyle = "rgba(255,173,102,.90)";
+        ctx.font = `600 ${Math.max(8,fontSize*0.25)}px ui-sans-serif,system-ui`;
+        ctx.fillText("SHIFT+", gx, gy + fontSize*0.78);
+      }
+      if (gate.value.length === 1 && !gate.needsShift) {
+        ctx.fillStyle = "rgba(177,218,204,.80)";
+        ctx.font = `600 ${Math.max(8,fontSize*0.28)}px ui-sans-serif,system-ui`;
+        ctx.fillText("TYPE TO FIT", gx, gy + fontSize*0.98);
+      }
+    }
+    ctx.restore();
+  }
+
+  function showToast(msg) {
+    const t = $("#toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(()=>t.classList.remove("show"),1800);
+  }
+
+  $("#startBtn").addEventListener("click", startRun);
+  $("#restartBtn").addEventListener("click", startRun);
+  $("#pauseBtn").addEventListener("click", togglePause);
+  document.addEventListener("keydown", onPhysKey);
+  document.addEventListener("keyup", e => {
+    if (e.key === "Shift") { shiftHeld = false; updateShiftUI(); }
+  });
+  window.addEventListener("blur", () => {
+    if (started && !paused && !gameOver) togglePause();
+  });
+  window.addEventListener("resize", resize);
+  if ("ResizeObserver" in window) new ResizeObserver(resize).observe(scene);
+  $("#goOverlay").addEventListener("click", e => {
+    if (e.target === $("#goOverlay") || e.target.closest(".gameover-card")) startRun();
+  });
+
+  buildKeyboard();
+  buildHands();
+  resize();
+  updateTargetUI();
+  drawScene(performance.now());
+  $("#feedbackEl").addEventListener("click", () => showToast("Keep fingers on home row."));
+})();
+</script>
+</body>
+</html>

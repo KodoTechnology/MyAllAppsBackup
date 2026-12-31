@@ -1,9 +1,9 @@
 // ignore_for_file: implementation_imports
 
-const String kWidgetPreviewDtdUri = 'ws://127.0.0.1:34877/u1lbc8BGHLY=';
+const String kWidgetPreviewDtdUri = 'ws://127.0.0.1:38845/3sxaEiQeSvY=';
 const String kWidgetPreviewService =
-    'widget-preview-a840d5b0-0324-46ee-8887-03b887aec089';
+    'widget-preview-4670ef8a-f250-4c61-879e-d51b30de7e60';
 const String kWidgetPreviewScaffoldStream =
-    'WidgetPreviewScaffold-a840d5b0-0324-46ee-8887-03b887aec089';
+    'WidgetPreviewScaffold-4670ef8a-f250-4c61-879e-d51b30de7e60';
 const String kProjectRootPath =
     r'/home/kodotechnology/VSCode_Projects/kodo_drop';
