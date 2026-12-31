@@ -96,8 +96,11 @@ jobs:
         run: |
           cd "$PROJECT_PATH"
           flutter build ipa --release --no-codesign
-          mkdir -p "$RUNNER_TEMP/kodo-output"
-          cp "build/ios/ipa/"*.ipa "$RUNNER_TEMP/kodo-output/$PROJECT_NAME-ios.ipa"
+          archive_app="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          test -d "$archive_app"
+          mkdir -p "$RUNNER_TEMP/kodo-output/Payload"
+          ditto "$archive_app" "$RUNNER_TEMP/kodo-output/Payload/Runner.app"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/kodo-output/Payload" "$RUNNER_TEMP/kodo-output/$PROJECT_NAME-ios.ipa"
 
       - name: Build unsigned macOS app
         if: inputs.target == 'macos'
