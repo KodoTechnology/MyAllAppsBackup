@@ -4,7 +4,6 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'utils/constants.dart';
-import 'services/ad_service.dart';
 import 'services/transfer_service.dart';
 import 'services/discovery_service.dart';
 import 'services/qr_service.dart';
@@ -15,7 +14,6 @@ import 'screens/settings_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(AdService.instance.initialize());
   runApp(const KodoDrop());
 }
 
@@ -63,7 +61,6 @@ class _DropHomeState extends State<DropHome> {
   StreamSubscription? eventSubscription;
   StreamSubscription? progressSubscription;
   StreamSubscription? deviceSubscription;
-  StreamSubscription? completionSubscription;
 
   final List<Map<String, dynamic>> devices = [];
 
@@ -80,10 +77,6 @@ class _DropHomeState extends State<DropHome> {
       if (!mounted) return;
       setState(() => status = event);
       _message(event);
-    });
-
-    completionSubscription = transfer.completedTransfers.listen((_) {
-      unawaited(AdService.instance.showInterstitial());
     });
 
     progressSubscription = transfer.progress.listen((value) {
@@ -435,7 +428,7 @@ class _DropHomeState extends State<DropHome> {
           ),
         const SizedBox(height: 20),
         const Text(
-          'ANDROID • WINDOWS • LINUX',
+          'ANDROID • IOS • MACOS • WINDOWS • LINUX',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white38, fontSize: 11),
         ),
@@ -554,7 +547,6 @@ class _DropHomeState extends State<DropHome> {
     eventSubscription?.cancel();
     progressSubscription?.cancel();
     deviceSubscription?.cancel();
-    completionSubscription?.cancel();
     discovery.dispose();
     transfer.dispose();
     super.dispose();

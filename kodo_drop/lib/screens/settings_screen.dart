@@ -51,7 +51,9 @@ class SettingsScreen extends StatelessWidget {
         const Divider(),
         ListTile(
           leading: const Icon(Icons.download_outlined),
-          title: const Text('Download for Windows, Linux, or Android'),
+          title: const Text(
+            'Kodo Drop for Android, iOS/iPadOS, macOS, Windows, and Linux',
+          ),
           subtitle: const Text('Open the latest release in your browser'),
           onTap: () => _openReleases(context),
         ),

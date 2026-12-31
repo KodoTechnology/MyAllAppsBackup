@@ -87,11 +87,9 @@ class TransferService {
 
   final _events = StreamController<String>.broadcast();
   final _progress = StreamController<double>.broadcast();
-  final _completedTransfers = StreamController<void>.broadcast();
 
   Stream<String> get events => _events.stream;
   Stream<double> get progress => _progress.stream;
-  Stream<void> get completedTransfers => _completedTransfers.stream;
   bool get isReceiving => _server != null;
 
   Future<int> startReceiver() async {
@@ -193,7 +191,6 @@ class TransferService {
       );
 
       _events.add('Received and saved: ${saveResult.location}');
-      _completedTransfers.add(null);
       socket.write('KODO_OK\n');
       await socket.flush();
     } catch (e) {
@@ -346,7 +343,6 @@ class TransferService {
       );
 
       _events.add('Sent: ${picked.name}');
-      _completedTransfers.add(null);
     } finally {
       await socket.close();
     }
@@ -371,6 +367,5 @@ class TransferService {
     await stopReceiver();
     await _events.close();
     await _progress.close();
-    await _completedTransfers.close();
   }
 }

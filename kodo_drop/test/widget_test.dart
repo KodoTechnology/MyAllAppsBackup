@@ -12,16 +12,17 @@ void main() {
     expect(find.text('KODO DROP'), findsOneWidget);
     expect(find.text('Share Anything.'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('ANDROID • WINDOWS • LINUX'),
+      find.text('ANDROID • IOS • MACOS • WINDOWS • LINUX'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('ANDROID • WINDOWS • LINUX'), findsOneWidget);
+    expect(
+        find.text('ANDROID • IOS • MACOS • WINDOWS • LINUX'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pump();
     expect(
-      find.text('Download for Windows, Linux, or Android'),
+      find.text('Kodo Drop for Android, iOS/iPadOS, macOS, Windows, and Linux'),
       findsOneWidget,
     );
   });
